@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBG Visualizer - ADGB</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body { background-color: #09090b; margin: 0; padding: 0; color: #f4f4f5; font-family: sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState } = React;
+        const App = () => {
+    const TUNING = ["A", "D", "G", "B"];
+    const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    const NUM_FRETS = 13;
+    const CHORD_TYPES = {
+      "Major": { intervals: { "R": 0, "3": 4, "5": 7 }, label: "maj" },
+      "Minor": { intervals: { "R": 0, "b3": 3, "5": 7 }, label: "min" },
+      "Diminished": { intervals: { "R": 0, "b3": 3, "b5": 6 }, label: "dim" },
+      "Augmented": { intervals: { "R": 0, "3": 4, "#5": 8 }, label: "aug" },
+      "7th": { intervals: { "R": 0, "3": 4, "5": 7, "b7": 10 }, label: "7" }
+    };
+    const SCALE_DEGREES = [
+      { name: "Am", type: "i", root: "A", triad: "Minor" },
+      { name: "Bdim", type: "ii\xB0", root: "B", triad: "Diminished" },
+      { name: "C", type: "III", root: "C", triad: "Major" },
+      { name: "Dm", type: "iv", root: "D", triad: "Minor" },
+      { name: "Em", type: "v", root: "E", triad: "Minor" },
+      { name: "F", type: "VI", root: "F", triad: "Major" },
+      { name: "G", type: "VII", root: "G", triad: "Major" }
+    ];
+    const [mode, setMode] = (0, import_react.useState)("diatonic");
+    const [currentDegreeIdx, setCurrentDegreeIdx] = (0, import_react.useState)(0);
+    const [freeRoot, setFreeRoot] = (0, import_react.useState)("C");
+    const [freeType, setFreeType] = (0, import_react.useState)("Major");
+    const getNoteAt = (startNote, fret) => {
+      const startIndex = NOTES.indexOf(startNote);
+      return NOTES[(startIndex + fret) % 12];
+    };
+    const getChordData = () => {
+      let root, type;
+      if (mode === "diatonic") {
+        const deg = SCALE_DEGREES[currentDegreeIdx];
+        root = deg.root;
+        type = deg.triad;
+      } else {
+        root = freeRoot;
+        type = freeType;
+      }
+      const typeInfo = CHORD_TYPES[type];
+      const chordNotes = {};
+      const notesList = [];
+      const rootIdx = NOTES.indexOf(root);
+      Object.entries(typeInfo.intervals).forEach(([interval, semitones]) => {
+        const noteName = NOTES[(rootIdx + semitones) % 12];
+        chordNotes[noteName] = interval;
+        notesList.push(noteName);
+      });
+      const strummingVoicing = TUNING.map((stringRoot) => {
+        for (let f = 0; f <= 4; f++) {
+          const noteOnString = getNoteAt(stringRoot, f);
+          if (notesList.includes(noteOnString)) {
+            return f;
+          }
+        }
+        return null;
+      });
+      return { root, type, chordNotes, notesList, strummingVoicing, name: `${root}${typeInfo.label}` };
+    };
+    const currentChord = getChordData();
+    const Icons = {
+      Layers: () => /* @__PURE__ */ import_react.default.createElement("svg", { width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ import_react.default.createElement("path", { d: "m12.83 2.18a2 2 0 0 0-1.66 0L2.1 6.27a2 2 0 0 0 0 3.46l9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09a2 2 0 0 0 0-3.46z" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m2.1 14.73 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09" }), /* @__PURE__ */ import_react.default.createElement("path", { d: "m2.1 10.58 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09" })),
+      Crosshair: () => /* @__PURE__ */ import_react.default.createElement("svg", { width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ import_react.default.createElement("circle", { cx: "12", cy: "12", r: "10" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "22", y1: "12", x2: "18", y2: "12" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "6", y1: "12", x2: "2", y2: "12" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "12", y1: "6", x2: "12", y2: "2" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "12", y1: "22", x2: "12", y2: "18" })),
+      Download: () => /* @__PURE__ */ import_react.default.createElement("svg", { width: "14", height: "14", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round" }, /* @__PURE__ */ import_react.default.createElement("path", { d: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" }), /* @__PURE__ */ import_react.default.createElement("polyline", { points: "7 10 12 15 17 10" }), /* @__PURE__ */ import_react.default.createElement("line", { x1: "12", y1: "15", x2: "12", y2: "3" }))
+    };
+    const handleDownload = () => {
+      const htmlContent = `<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBG Visualizer - ADGB</title>
+    <script src="https://cdn.tailwindcss.com"><\/script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"><\/script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"><\/script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"><\/script>
+    <style>
+        body { background-color: #09090b; margin: 0; padding: 0; color: #f4f4f5; font-family: sans-serif; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    <script type="text/babel">
+        const { useState } = React;
+        const App = ${App.toString().replace(/Icons\./g, "StandaloneStandaloneIcons.")};
+        const StandaloneIcons = {
+          Layers: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.1 6.27a2 2 0 0 0 0 3.46l9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09a2 2 0 0 0 0-3.46z"/><path d="m2.1 14.73 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09"/><path d="m2.1 10.58 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09"/></svg>,
+          Crosshair: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>,
+          Download: () => null
+        };
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    <\/script>
+</body>
+</html>`;
+      const blob = new Blob([htmlContent], { type: "text/html" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cbg_visualizer_adgb.html";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    };
+    return /* @__PURE__ */ import_react.default.createElement("div", { className: "min-h-screen bg-zinc-950 text-zinc-100 p-3 md:p-6 font-sans" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "max-w-4xl mx-auto" }, /* @__PURE__ */ import_react.default.createElement("header", { className: "mb-6 space-y-4" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "flex flex-col md:flex-row md:items-end justify-between gap-3" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("h1", { className: "text-3xl font-black tracking-tight text-amber-500 leading-none" }, "CBG THEORY ", /* @__PURE__ */ import_react.default.createElement("span", { className: "text-zinc-500 text-xl font-light italic" }, "ADGB")), /* @__PURE__ */ import_react.default.createElement("div", { className: "flex items-center gap-2 mt-2" }, /* @__PURE__ */ import_react.default.createElement(
+      "button",
+      {
+        onClick: () => setMode("diatonic"),
+        className: `px-3 py-1 rounded-full text-[10px] font-bold border transition ${mode === "diatonic" ? "bg-amber-500/20 border-amber-500 text-amber-500" : "border-zinc-800 text-zinc-500"}`
+      },
+      "DIATONIC (A Minor)"
+    ), /* @__PURE__ */ import_react.default.createElement(
+      "button",
+      {
+        onClick: () => setMode("free"),
+        className: `px-3 py-1 rounded-full text-[10px] font-bold border transition ${mode === "free" ? "bg-amber-500/20 border-amber-500 text-amber-500" : "border-zinc-800 text-zinc-500"}`
+      },
+      "FREE MODE"
+    )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "bg-zinc-900/50 p-2 rounded-xl border border-zinc-800/50" }, mode === "diatonic" ? /* @__PURE__ */ import_react.default.createElement("div", { className: "grid grid-cols-7 gap-1.5" }, SCALE_DEGREES.map((deg, idx) => /* @__PURE__ */ import_react.default.createElement(
+      "button",
+      {
+        key: deg.name,
+        onClick: () => setCurrentDegreeIdx(idx),
+        className: `flex flex-col items-center py-2 px-1 rounded-lg border transition-all ${currentDegreeIdx === idx ? "bg-amber-500/10 border-amber-500 text-amber-500" : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:border-zinc-700"}`
+      },
+      /* @__PURE__ */ import_react.default.createElement("span", { className: "text-[9px] font-black opacity-60 uppercase" }, deg.type),
+      /* @__PURE__ */ import_react.default.createElement("span", { className: "text-sm font-bold" }, deg.name)
+    ))) : /* @__PURE__ */ import_react.default.createElement("div", { className: "flex flex-col md:flex-row gap-4 p-1" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "flex-1" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "text-[9px] font-black text-zinc-500 uppercase mb-1 block ml-1 tracking-tighter" }, "Root Note"), /* @__PURE__ */ import_react.default.createElement("div", { className: "grid grid-cols-6 md:grid-cols-12 gap-1" }, NOTES.map((n) => /* @__PURE__ */ import_react.default.createElement(
+      "button",
+      {
+        key: n,
+        onClick: () => setFreeRoot(n),
+        className: `py-1.5 text-xs font-bold rounded-md border transition ${freeRoot === n ? "bg-amber-500 border-amber-400 text-black" : "bg-zinc-950 border-zinc-800 text-zinc-400"}`
+      },
+      n
+    )))), /* @__PURE__ */ import_react.default.createElement("div", { className: "w-full md:w-80" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "text-[9px] font-black text-zinc-500 uppercase mb-1 block ml-1 tracking-tighter" }, "Chord Quality"), /* @__PURE__ */ import_react.default.createElement("div", { className: "grid grid-cols-3 gap-1" }, Object.keys(CHORD_TYPES).map((t) => /* @__PURE__ */ import_react.default.createElement(
+      "button",
+      {
+        key: t,
+        onClick: () => setFreeType(t),
+        className: `py-1.5 text-[10px] font-bold rounded-md border transition ${freeType === t ? "bg-amber-500 border-amber-400 text-black" : "bg-zinc-950 border-zinc-800 text-zinc-400"}`
+      },
+      t === "7th" ? "DOM 7th" : t.toUpperCase()
+    ))))))), /* @__PURE__ */ import_react.default.createElement("div", { className: "bg-zinc-900 p-4 rounded-xl border border-zinc-800 mb-5 flex items-center justify-between gap-3 shadow-lg" }, /* @__PURE__ */ import_react.default.createElement("div", null, /* @__PURE__ */ import_react.default.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ import_react.default.createElement("h2", { className: "text-3xl font-black text-white leading-none tracking-tighter" }, currentChord.name), /* @__PURE__ */ import_react.default.createElement("span", { className: "text-[10px] bg-zinc-800 px-2 py-0.5 rounded text-zinc-400 font-bold border border-zinc-700 uppercase" }, currentChord.type)), /* @__PURE__ */ import_react.default.createElement("p", { className: "text-zinc-500 text-xs mt-2 flex items-center gap-1" }, /* @__PURE__ */ import_react.default.createElement(StandaloneIcons.Layers, null), " Posici\xF3n de rasgueo activa (4 cuerdas)")), /* @__PURE__ */ import_react.default.createElement("div", { className: "flex gap-2" }, currentChord.notesList.map((n) => /* @__PURE__ */ import_react.default.createElement("div", { key: n, className: "flex flex-col items-center min-w-[32px]" }, /* @__PURE__ */ import_react.default.createElement("span", { className: "text-amber-500 font-mono text-lg font-bold leading-none" }, n), /* @__PURE__ */ import_react.default.createElement("span", { className: "text-zinc-600 text-[9px] font-black uppercase tracking-tighter" }, currentChord.chordNotes[n]))))), /* @__PURE__ */ import_react.default.createElement("div", { className: "overflow-x-auto pb-4" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "inline-block min-w-full bg-zinc-900 rounded-xl shadow-xl border border-zinc-800 overflow-hidden relative" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "grid grid-cols-[repeat(13,1fr)] bg-zinc-950 border-b border-zinc-800" }, [...Array(NUM_FRETS)].map((_, i) => /* @__PURE__ */ import_react.default.createElement("div", { key: i, className: `min-w-[62px] h-8 flex items-center justify-center text-[10px] font-black border-l border-zinc-800 first:border-l-0 ${i === 0 ? "bg-zinc-950 text-amber-500" : "text-zinc-500"}` }, i === 0 ? "NUT" : i))), /* @__PURE__ */ import_react.default.createElement("div", { className: "relative" }, TUNING.slice().reverse().map((stringRoot, reversedIdx) => {
+      const sIdx = 3 - reversedIdx;
+      const activeFret = currentChord.strummingVoicing[sIdx];
+      return /* @__PURE__ */ import_react.default.createElement("div", { key: reversedIdx, className: "grid grid-cols-[repeat(13,1fr)] h-14 relative border-b border-zinc-800 last:border-0" }, [...Array(NUM_FRETS)].map((_, fIdx) => {
+        const note = getNoteAt(stringRoot, fIdx);
+        const isChordNoteMatch = currentChord.notesList.includes(note);
+        const isStrummingNote = fIdx === activeFret;
+        const isNut = fIdx === 0;
+        return /* @__PURE__ */ import_react.default.createElement("div", { key: fIdx, className: `flex items-center justify-center relative ${fIdx > 0 ? "border-l border-zinc-800" : ""} ${isNut ? "bg-zinc-950" : ""}` }, /* @__PURE__ */ import_react.default.createElement("div", { className: "absolute w-full h-[1px] bg-zinc-800 z-0" }), /* @__PURE__ */ import_react.default.createElement("div", { className: "relative z-10 w-9 h-9 flex items-center justify-center" }, isChordNoteMatch && /* @__PURE__ */ import_react.default.createElement("div", { className: `
+                                absolute inset-0 rounded-full transition-all duration-200 border
+                                ${isStrummingNote ? "bg-amber-500 border-amber-300 shadow-lg shadow-amber-500/30 scale-100" : "bg-zinc-800/40 border-zinc-800 scale-75 opacity-30"}
+                              ` }), /* @__PURE__ */ import_react.default.createElement("div", { className: `
+                              relative flex flex-col items-center justify-center
+                              ${isStrummingNote ? "text-zinc-950 font-bold" : isChordNoteMatch ? "text-zinc-600" : isNut ? "text-zinc-700" : "text-zinc-800"}
+                            ` }, /* @__PURE__ */ import_react.default.createElement("span", { className: "text-xs font-bold leading-none" }, note), isStrummingNote && /* @__PURE__ */ import_react.default.createElement("span", { className: "text-[7px] font-black uppercase mt-0.5 opacity-70" }, currentChord.chordNotes[note]))), [3, 5, 7, 9].includes(fIdx) && reversedIdx === 1 && /* @__PURE__ */ import_react.default.createElement("div", { className: "absolute bottom-1 w-1.5 h-1.5 bg-zinc-700/30 rounded-full z-0" }));
+      }));
+    })))), /* @__PURE__ */ import_react.default.createElement("footer", { className: "mt-4 flex flex-col md:flex-row gap-4" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "grid grid-cols-2 gap-4 flex-1 text-[11px] text-zinc-500" }, /* @__PURE__ */ import_react.default.createElement("div", { className: "bg-zinc-900/30 p-4 rounded-lg border border-zinc-800" }, /* @__PURE__ */ import_react.default.createElement("h4", { className: "text-zinc-300 font-bold mb-1 flex items-center gap-1.5 uppercase tracking-tighter" }, /* @__PURE__ */ import_react.default.createElement(StandaloneIcons.Crosshair, null), " Notas del Rasgueo"), /* @__PURE__ */ import_react.default.createElement("p", null, "Solo se resaltan en \xC1mbar las 4 notas espec\xEDficas que forman la posici\xF3n de rasgueo m\xE1s c\xF3moda en los primeros trastes.")), /* @__PURE__ */ import_react.default.createElement("div", { className: "bg-zinc-900/30 p-4 rounded-lg border border-zinc-800" }, /* @__PURE__ */ import_react.default.createElement("h4", { className: "text-zinc-300 font-bold mb-1 flex items-center gap-1.5 uppercase tracking-tighter" }, /* @__PURE__ */ import_react.default.createElement(StandaloneIcons.Layers, null), " Gu\xEDa Visual"), /* @__PURE__ */ import_react.default.createElement("p", null, "Las marcas tenues en gris indican otras opciones del mismo acorde disponibles en el m\xE1stil para referencia."))), /* @__PURE__ */ import_react.default.createElement("div", { className: "flex items-end" }, /* @__PURE__ */ import_react.default.createElement(
+      "button",
+      {
+        onClick: handleDownload,
+        className: "flex items-center gap-2 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-amber-500 px-4 py-2 rounded-lg border border-zinc-800 transition-all text-xs font-bold uppercase tracking-widest",
+        title: "Descargar para uso offline"
+      },
+      /* @__PURE__ */ import_react.default.createElement(StandaloneIcons.Download, null),
+      /* @__PURE__ */ import_react.default.createElement("span", null, "Guardar App")
+    )))));
+  };
+        const StandaloneIcons = {
+          Layers: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.1 6.27a2 2 0 0 0 0 3.46l9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09a2 2 0 0 0 0-3.46z"/><path d="m2.1 14.73 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09"/><path d="m2.1 10.58 9.07 4.09a2 2 0 0 0 1.66 0l9.07-4.09"/></svg>,
+          Crosshair: () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="22" y1="12" x2="18" y2="12"/><line x1="6" y1="12" x2="2" y2="12"/><line x1="12" y1="6" x2="12" y2="2"/><line x1="12" y1="22" x2="12" y2="18"/></svg>,
+          Download: () => null
+        };
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
